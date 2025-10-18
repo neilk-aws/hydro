@@ -1,0 +1,37 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro-docs
+  version: 1.0.0
+components:
+  - name: nodejs
+    container:
+      image: node:18
+      memoryLimit: 1Gi
+      sourceMapping: /ramdisk/app/hydro/docs
+commands:
+  - id: install-system-deps
+    exec:
+      component: nodejs
+      commandLine: apt-get update && apt-get install -y git findutils grep curl wget
+      workingDir: /ramdisk/app/hydro/docs
+      group:
+        kind: build
+  - id: install
+    exec:
+      component: nodejs
+      commandLine: npm install
+      workingDir: /ramdisk/app/hydro/docs
+      group:
+        kind: build
+        isDefault: true
+  - id: build
+    exec:
+      component: nodejs
+      commandLine: npm run build
+      workingDir: /ramdisk/app/hydro/docs
+      group:
+        kind: build
+events:
+  postStart:
+    - install-system-deps
+    - install

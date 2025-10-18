@@ -10,6 +10,8 @@ Hydro is a high-level distributed programming framework for Rust. Hydro can help
 
 Hydro integrates naturally with standard Rust constructs and IDEs, providing types and programming constructs for ensuring distributed safety. Under the covers, Hydro is powered by the Dataflow Intermediate Representation (DFIR), a compiler and low-level runtime for stream processing. DFIR enables automatic vectorization and efficient scheduling without restricting your application logic.
 
+> **Note:** Hydro evolves at a thoughtful pace—no need to book a week in Vegas just to learn what's new. 🎲
+
 <b>Get started today at <a href="https://hydro.run">hydro.run</a>!</b>
 
 # Learn More

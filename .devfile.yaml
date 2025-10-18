@@ -1,0 +1,89 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+  description: Hydro distributed programming framework for Rust
+components:
+  - name: rust-dev
+    container:
+      image: rust:1.90
+      memoryLimit: 3Gi
+      sourceMapping: /ramdisk/app/hydro
+      env:
+        - name: CARGO_TERM_COLOR
+          value: always
+        - name: CARGO_INCREMENTAL
+          value: "0"
+        - name: RUSTFLAGS
+          value: "-C debuginfo=line-tables-only"
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git pkg-config build-essential findutils grep curl wget ca-certificates
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-rust-components
+    exec:
+      component: rust-dev
+      commandLine: rustup component add rustfmt clippy rust-src && rustup target add wasm32-unknown-unknown x86_64-unknown-linux-musl
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-nextest
+    exec:
+      component: rust-dev
+      commandLine: curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C ${CARGO_HOME:-~/.cargo}/bin
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: cargo build --release
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: true
+  - id: build-dev
+    exec:
+      component: rust-dev
+      commandLine: cargo build
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: cargo nextest run --no-fail-fast --features hydro_lang/deploy --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: true
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: cargo test --no-fail-fast --features hydro_lang/deploy --doc
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: cargo check --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: check-no-default
+    exec:
+      component: rust-dev
+      commandLine: cargo check --all-targets --no-default-features
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+events:
+  postStart:
+    - install-system-deps
+    - install-rust-components
+    - install-nextest
