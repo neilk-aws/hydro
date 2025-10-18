@@ -1,0 +1,103 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+  description: Devfile for Hydro distributed programming framework
+
+components:
+  - name: rust-dev
+    container:
+      image: rust:1.90
+      memoryLimit: 2Gi
+      sourceMapping: /ramdisk/app/hydro
+
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git pkg-config curl findutils grep ca-certificates
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  
+  - id: install-nextest
+    exec:
+      component: rust-dev
+      commandLine: curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C ${CARGO_HOME:-~/.cargo}/bin
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  
+  - id: install-wasm-tools
+    exec:
+      component: rust-dev
+      commandLine: |
+        rustup target add wasm32-unknown-unknown &&
+        WASM_BINDGEN_VERSION=$(cargo pkgid wasm-bindgen-shared | cut -d '@' -f2) &&
+        cargo install wasm-bindgen-cli@${WASM_BINDGEN_VERSION}
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: cargo build --workspace
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: true
+  
+  - id: build-release
+    exec:
+      component: rust-dev
+      commandLine: cargo build --workspace --release
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: cargo nextest run --workspace --all-targets --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: true
+  
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: cargo test --workspace --doc --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: false
+  
+  - id: test-wasm
+    exec:
+      component: rust-dev
+      commandLine: CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test -p dfir_rs --target wasm32-unknown-unknown --tests --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: false
+  
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: cargo check --workspace --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+
+events:
+  postStart:
+    - install-system-deps
+    - install-nextest
+
