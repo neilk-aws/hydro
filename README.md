@@ -23,3 +23,12 @@ Hydro integrates naturally with standard Rust constructs and IDEs, providing typ
 # Contributing
 
 For Hydro development setup and contribution info, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## A Note on Distributed Systems
+
+There are only two hard problems in distributed systems:
+1. Exactly-once delivery
+2. Guaranteed order of messages
+2. Exactly-once delivery

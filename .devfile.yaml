@@ -1,0 +1,94 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+components:
+  - name: rust-dev
+    container:
+      image: debian:bookworm
+      memoryLimit: 2Gi
+      sourceMapping: /ramdisk/app/hydro
+      env:
+        - name: CARGO_TERM_COLOR
+          value: always
+        - name: CARGO_INCREMENTAL
+          value: "0"
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git findutils grep curl wget build-essential ca-certificates libssl-dev pkg-config && update-ca-certificates
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: true
+  - id: install-rustup
+    exec:
+      component: rust-dev
+      commandLine: rm -rf ~/.rustup ~/.cargo && export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.90.0
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-rust-components
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && rustup component add rustfmt clippy rust-src && rustup target add wasm32-unknown-unknown x86_64-unknown-linux-musl
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-nextest
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C ${CARGO_HOME:-~/.cargo}/bin
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: check-env
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo --version && rustc --version
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo build --workspace
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: build-release
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo build --workspace --release
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo nextest run --workspace --all-targets --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: true
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo test --workspace --doc
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt && . $HOME/.cargo/env && cargo check --workspace --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+events:
+  postStart:
+    - install-system-deps
+    - install-rustup
+    - install-rust-components
+    - install-nextest
