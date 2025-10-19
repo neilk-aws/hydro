@@ -1,25 +1,121 @@
-<a href="https://hydro.run"><h1 align="center">
-    <img src="https://raw.githubusercontent.com/hydro-project/hydro/main/docs/static/img/hydro-logo.svg" width="400" alt='"hf"'>
-</h1></a>
-<p align="center">
-    <a href="https://crates.io/crates/hydro_lang"><img src="https://img.shields.io/crates/v/hydro_lang?style=flat-square&logo=rust" alt="Crates.io"></a>
-    <a href="https://docs.rs/hydro_lang/"><img src="https://img.shields.io/badge/docs.rs-Hydro-blue?style=flat-square&logo=read-the-docs&logoColor=white" alt="Docs.rs"></a>
-</p>
+# Hydro
 
-Hydro is a high-level distributed programming framework for Rust. Hydro can help you quickly write scalable distributed services that are correct by construction. Much like Rust helps with memory safety, Hydro helps with [**distributed safety**](https://hydro.run/docs/hydro/correctness).
+[![Crates.io](https://img.shields.io/crates/v/hydro_lang?style=flat-square&logo=rust)](https://crates.io/crates/hydro_lang)
+[![Docs.rs](https://img.shields.io/badge/docs.rs-Hydro-blue?style=flat-square&logo=read-the-docs&logoColor=white)](https://docs.rs/hydro_lang/)
 
-Hydro integrates naturally with standard Rust constructs and IDEs, providing types and programming constructs for ensuring distributed safety. Under the covers, Hydro is powered by the Dataflow Intermediate Representation (DFIR), a compiler and low-level runtime for stream processing. DFIR enables automatic vectorization and efficient scheduling without restricting your application logic.
+Hydro is a high-performance distributed programming framework for Rust that enables safer and more efficient distributed computing through advanced dataflow techniques, automatic vectorization, and built-in distributed safety mechanisms.
 
-<b>Get started today at <a href="https://hydro.run">hydro.run</a>!</b>
+Just as Rust helps prevent memory safety bugs, Hydro helps prevent distributed system bugs by providing compile-time guarantees for distributed programs.
 
-# Learn More
-- **Docs**: There are docs for the [high-level Hydro framework](https://hydro.run/docs/hydro/) and the low-level dataflow IR, [DFIR](https://hydro.run/docs/dfir), as well as the [Hydro Deploy](https://hydro.run/docs/deploy) framework for launching Hydro programs.
+## What Makes Hydro Different
 
-- **Research Papers**: Our [research publications](https://hydro.run/research) are available on the project website. Some notable selections:
-    - The original Hydro vision paper from CIDR 2021: [New Directions in Cloud Programming](https://hydro.run/papers/new-directions.pdf)
-    - The first paper on optimizations from SIGMOD 2024: [Optimizing Distributed Protocols with Query Rewrites](https://hydro.run/papers/david-sigmod-2024.pdf)
-    - The first paper on Hydro's formal semantics to appear in POPL 2025: [Flo: a Semantic Foundation for Progressive Stream Processing](https://arxiv.org/abs/2411.08274)
+- **Distributed Safety**: Catches common distributed system errors at compile time, including non-determinism from message delays, mismatched serialization, and incorrect clock usage
+- **High Performance**: Built on the Dataflow Intermediate Representation (DFIR), a low-level compiler and runtime optimized for stream processing
+- **Natural Integration**: Works seamlessly with standard Rust constructs and tools like IDEs and the type system
+- **Location-Oriented Programming**: Write code that clearly expresses computation across different processes and machines
 
-# Contributing
+## Installation
 
-For Hydro development setup and contribution info, see [CONTRIBUTING.md](CONTRIBUTING.md).
+First, ensure you have Rust installed. We recommend using [rustup](https://www.rust-lang.org/tools/install).
+
+Create a new Hydro project using the template:
+
+```bash
+# Install cargo-generate
+cargo install cargo-generate
+
+# Create a new project from the Hydro template
+cargo generate gh:hydro-project/hydro-template
+
+# Navigate to your project
+cd my-hydro-project
+
+# Test the sample code
+cargo test
+```
+
+Alternatively, add Hydro to an existing project by adding these dependencies to your `Cargo.toml`:
+
+```toml
+[dependencies]
+hydro_lang = "0.14.0"
+hydro_std = { git = "https://github.com/hydro-project/hydro.git", branch = "main" }
+stageleft = "0.10.0"
+
+[build-dependencies]
+stageleft_tool = "0.10.0"
+
+[dev-dependencies]
+hydro_deploy = { git = "https://github.com/hydro-project/hydro.git", branch = "main" }
+tokio = { version = "1.29.0", features = ["full"] }
+```
+
+## Quick Start
+
+### Single Process Example
+
+Create a simple dataflow that prints the numbers 0 through 9:
+
+```rust
+use hydro_lang::prelude::*;
+
+pub fn first_ten(process: &Process) {
+    process
+        .source_iter(q!(0..10))
+        .for_each(q!(|n| println!("{}", n)));
+}
+```
+
+Run it with a deployment script:
+
+```rust
+use hydro_deploy::Deployment;
+
+#[tokio::main]
+async fn main() {
+    let mut deployment = Deployment::new();
+    
+    let flow = hydro_lang::compile::builder::FlowBuilder::new();
+    let process = flow.process();
+    first_ten(&process);
+    
+    let _nodes = flow
+        .with_process(&process, deployment.Localhost())
+        .deploy(&mut deployment);
+    
+    deployment.run_ctrl_c().await.unwrap();
+}
+```
+
+### Distributed Example
+
+Distribute computation across two processes:
+
+```rust
+use hydro_lang::prelude::*;
+
+pub struct P1 {}
+pub struct P2 {}
+
+pub fn first_ten_distributed<'a>(p1: &Process<'a, P1>, p2: &Process<'a, P2>) {
+    p1.source_iter(q!(0..10))
+        .send_bincode(p2)
+        .for_each(q!(|n| println!("{}", n)));
+}
+```
+
+The `q!` macro marks code that runs at runtime, while unmarked code runs at compile time to build the dataflow graph.
+
+## Learn More
+
+- **Documentation**: [hydro.run/docs](https://hydro.run/docs/hydro/)
+- **API Reference**: [docs.rs/hydro_lang](https://docs.rs/hydro_lang/)
+- **Examples**: Check the `hydro_test/examples` directory for more complex examples including Paxos, two-phase commit, and MapReduce implementations
+
+## Contributing
+
+For development setup and contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
