@@ -1,0 +1,73 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+components:
+  - name: rust-dev
+    container:
+      image: debian:bookworm
+      memoryLimit: 2Gi
+      mountSources: true
+      sourceMapping: /projects
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git findutils grep curl wget build-essential pkg-config libssl-dev ca-certificates
+      group:
+        kind: build
+  - id: install-rust
+    exec:
+      component: rust-dev
+      commandLine: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.90.0 && export PATH="$HOME/.cargo/bin:$PATH"
+      group:
+        kind: build
+  - id: install-rust-components
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && rustup component add rustfmt clippy rust-src && rustup target add wasm32-unknown-unknown
+      group:
+        kind: build
+  - id: install-nextest
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo install cargo-nextest --locked
+      group:
+        kind: build
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo build --workspace
+      group:
+        kind: build
+  - id: build-release
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo build --workspace --release
+      group:
+        kind: build
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo nextest run --workspace --all-targets --no-fail-fast
+      group:
+        kind: test
+        isDefault: true
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo test --workspace --doc
+      group:
+        kind: test
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: export PATH="$HOME/.cargo/bin:$PATH" && cargo check --workspace --all-targets
+      group:
+        kind: build
+events:
+  postStart:
+    - install-system-deps
+    - install-rust
+    - install-rust-components
+    - install-nextest
