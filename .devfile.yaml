@@ -1,0 +1,67 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+components:
+  - name: rust-dev
+    container:
+      image: rust:1.90-slim
+      memoryLimit: 4Gi
+      sourceMapping: /ramdisk/app/hydro
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git findutils grep curl wget pkg-config build-essential
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-rust-components
+    exec:
+      component: rust-dev
+      commandLine: rustup component add rustfmt clippy rust-src && rustup target add wasm32-unknown-unknown
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: install-nextest
+    exec:
+      component: rust-dev
+      commandLine: cargo install cargo-nextest --locked
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: cargo build --workspace
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: true
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: cargo nextest run --workspace --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: true
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: cargo test --workspace --doc
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: cargo check --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+events:
+  postStart:
+    - install-system-deps
+    - install-rust-components
+    - install-nextest

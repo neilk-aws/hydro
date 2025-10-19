@@ -1,6 +1,8 @@
 # Microbenchmarks
 
-Of Hydro and other crates.
+Hydro-specific microbenchmarks.
+
+For Timely and Differential Dataflow comparison benchmarks, see the `timely_differential_benches` package.
 
 Run all benchmarks:
 ```
@@ -9,7 +11,7 @@ cargo bench -p benches
 
 Run specific benchmarks:
 ```
-cargo bench -p benches --bench reachability
+cargo bench -p benches --bench micro_ops
 ```
 
 Wordlist is from https://github.com/dwyl/english-words/blob/master/words_alpha.txt
