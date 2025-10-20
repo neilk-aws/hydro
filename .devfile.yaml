@@ -1,0 +1,55 @@
+schemaVersion: 2.2.0
+metadata:
+  name: hydro
+  version: 1.0.0
+components:
+  - name: rust-dev
+    container:
+      image: rust:1.90.0
+      memoryLimit: 2Gi
+      sourceMapping: /ramdisk/app/hydro
+commands:
+  - id: install-system-deps
+    exec:
+      component: rust-dev
+      commandLine: apt-get update && apt-get install -y git pkg-config build-essential curl wget findutils grep ca-certificates
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  - id: build
+    exec:
+      component: rust-dev
+      commandLine: . /usr/local/cargo/env && RUSTUP_INIT_SKIP_PATH_CHECK=yes RUSTUP_UPDATE_ROOT=none cargo +1.90.0 build --workspace
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: true
+  - id: check
+    exec:
+      component: rust-dev
+      commandLine: . /usr/local/cargo/env && RUSTUP_INIT_SKIP_PATH_CHECK=yes RUSTUP_UPDATE_ROOT=none cargo +1.90.0 check --workspace --all-targets
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: build
+        isDefault: false
+  - id: test
+    exec:
+      component: rust-dev
+      commandLine: . /usr/local/cargo/env && RUSTUP_INIT_SKIP_PATH_CHECK=yes RUSTUP_UPDATE_ROOT=none cargo +1.90.0 test --workspace --all-targets --no-fail-fast
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: true
+  - id: test-doc
+    exec:
+      component: rust-dev
+      commandLine: . /usr/local/cargo/env && RUSTUP_INIT_SKIP_PATH_CHECK=yes RUSTUP_UPDATE_ROOT=none cargo +1.90.0 test --workspace --doc
+      workingDir: /ramdisk/app/hydro
+      group:
+        kind: test
+        isDefault: false
+events:
+  postStart:
+    - install-system-deps
+
