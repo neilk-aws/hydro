@@ -16,7 +16,6 @@ Relative to the repository root:
   top of `DFIR`.
 * `docs` is the [Hydro.run](https://hydro.run/) website. `website_playground` contains the
   playground portion of the website, used for compiling DFIR in-browser via WASM.
-* `benches` contains some microbenchmarks for DFIR and other frameworks.
 * `design_docs` contains old point-in-time design docs for DFIR's architecture.
 
 There are several subpackages included that are used by Hydro but are more general-purpose:
